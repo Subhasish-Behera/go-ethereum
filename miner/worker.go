@@ -270,10 +270,7 @@ func (miner *Miner) prepareWork(genParams *generateParams, witness bool) (*envir
 	}
 	// Apply EIP-7843.
 	if miner.chainConfig.IsAmsterdam(header.Number, header.Time) {
-		if genParams.slotNum == nil {
-			return nil, errors.New("no slot number set post-amsterdam")
-		}
-		// SlotNumber disabled for ePBS testing (BAL field not supported by CL)
+		// SlotNumber disabled for ePBS devnet-0 (BAL field not supported by CL)
 		// header.SlotNumber = genParams.slotNum
 	}
 	// Could potentially happen if starting to mine in an odd state.
