@@ -203,7 +203,8 @@ func (api *ConsensusAPI) ForkchoiceUpdatedV3(update engine.ForkchoiceStateV1, pa
 		}
 
 		if api.checkFork(params.Timestamp, forks.Amsterdam) {
-			return api.forkchoiceUpdated(update, params, engine.PayloadV4, false)
+			// Use PayloadV3 (no BAL) for Amsterdam/ePBS - same format as Fulu
+			return api.forkchoiceUpdated(update, params, engine.PayloadV3, false)
 		}
 	}
 	// TODO(matt): the spec requires that fcu is applied when called on a valid
@@ -222,8 +223,6 @@ func (api *ConsensusAPI) ForkchoiceUpdatedV4(update engine.ForkchoiceStateV1, pa
 			return engine.STATUS_INVALID, attributesErr("missing withdrawals")
 		case params.BeaconRoot == nil:
 			return engine.STATUS_INVALID, attributesErr("missing beacon root")
-		case params.SlotNumber == nil:
-			return engine.STATUS_INVALID, attributesErr("missing slot number")
 		case !api.checkFork(params.Timestamp, forks.Amsterdam):
 			return engine.STATUS_INVALID, unsupportedForkErr("fcuV4 must only be called for amsterdam payloads")
 		}
@@ -232,7 +231,8 @@ func (api *ConsensusAPI) ForkchoiceUpdatedV4(update engine.ForkchoiceStateV1, pa
 	// hash, even if params are wrong. To do this we need to split up
 	// forkchoiceUpdate into a function that only updates the head and then a
 	// function that kicks off block construction.
-	return api.forkchoiceUpdated(update, params, engine.PayloadV4, false)
+	// Use PayloadV3 (no BAL) for Amsterdam/ePBS - same format as Fulu
+	return api.forkchoiceUpdated(update, params, engine.PayloadV3, false)
 }
 
 func (api *ConsensusAPI) forkchoiceUpdated(update engine.ForkchoiceStateV1, payloadAttributes *engine.PayloadAttributes, payloadVersion engine.PayloadVersion, payloadWitness bool) (engine.ForkChoiceResponse, error) {
@@ -485,10 +485,11 @@ func (api *ConsensusAPI) GetPayloadV5(payloadID engine.PayloadID) (*engine.Execu
 // GetPayloadV6 returns a cached payload by id. This endpoint should only
 // be used after the Amsterdam fork.
 func (api *ConsensusAPI) GetPayloadV6(payloadID engine.PayloadID) (*engine.ExecutionPayloadEnvelope, error) {
+	// Accept PayloadV3 (no BAL) for Amsterdam/ePBS - same format as Fulu
 	return api.getPayload(
 		payloadID,
 		false,
-		[]engine.PayloadVersion{engine.PayloadV4},
+		[]engine.PayloadVersion{engine.PayloadV3},
 		[]forks.Fork{
 			forks.Amsterdam,
 		})
@@ -752,11 +753,6 @@ func (api *ConsensusAPI) NewPayloadV5(params engine.ExecutableData, versionedHas
 		return invalidStatus, paramsErr("nil beaconRoot post-cancun")
 	case executionRequests == nil:
 		return invalidStatus, paramsErr("nil executionRequests post-prague")
-	case !api.checkFork(params.Timestamp, forks.Prague, forks.Osaka, forks.Amsterdam):
-	case params.BlockAccessList == nil:
-		return invalidStatus, paramsErr("nil block access list post-amsterdam")
-	case params.SlotNumber == nil:
-		return invalidStatus, paramsErr("nil slotnumber post-amsterdam")
 	case !api.checkFork(params.Timestamp, forks.Amsterdam):
 		return invalidStatus, unsupportedForkErr("newPayloadV5 must only be called for amsterdam payloads")
 	}

@@ -2189,7 +2189,9 @@ func (bpr *blockProcessingResult) Stats() *ExecuteStats {
 // ProcessBlock executes and validates the given block. If there was no error
 // it writes the block and associated state to database.
 func (bc *BlockChain) ProcessBlock(parentRoot common.Hash, block *types.Block, setHead bool, makeWitness bool) (result *blockProcessingResult, blockEndErr error) {
-	enableBALFork := bc.chainConfig.IsAmsterdam(block.Number(), block.Time())
+	// BAL disabled for ePBS testing
+	enableBALFork := false
+	_ = bc.chainConfig.IsAmsterdam(block.Number(), block.Time())
 	// TODO: need to check that the block is also postcancun if it contained an access list?
 	// this should be checked during decoding (?)
 	blockHasAccessList := block.AccessList() != nil

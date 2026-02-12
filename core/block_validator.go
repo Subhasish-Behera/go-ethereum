@@ -110,10 +110,9 @@ func (v *BlockValidator) ValidateBody(block *types.Block) error {
 		}
 	}
 
-	// block access lists must be present after the Amsterdam hard fork
-	if v.config.IsAmsterdam(block.Number(), block.Time()) {
+	// BAL checks disabled for ePBS testing
+	if false && v.config.IsAmsterdam(block.Number(), block.Time()) {
 		if block.Header().BlockAccessListHash == nil {
-			// TODO: verify that this check isn't also done elsewhere
 			return fmt.Errorf("block access list hash not set in header")
 		}
 		if block.AccessList() != nil {

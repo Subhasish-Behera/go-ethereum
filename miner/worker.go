@@ -184,13 +184,8 @@ func (miner *Miner) generateWork(genParam *generateParams, witness bool) *newPay
 	// I considered trying to instantiate the beacon consensus engine with a tracer.
 	// however, the BAL tracer instance is used once per block, while the engine object
 	// lives for the entire time the client is running.
+	// BAL disabled: block access list computation skipped for ePBS testing
 	var onBlockFinalization func() *bal.BlockAccessList
-	if miner.chainConfig.IsAmsterdam(work.header.Number, work.header.Time) {
-		onBlockFinalization = func() *bal.BlockAccessList {
-			work.alTracer.OnBlockFinalization()
-			return work.alTracer.AccessList().ToEncodingObj()
-		}
-	}
 
 	block, err := miner.engine.FinalizeAndAssemble(miner.chain, work.header, work.state, &body, work.receipts, onBlockFinalization)
 	if err != nil {
@@ -278,7 +273,8 @@ func (miner *Miner) prepareWork(genParams *generateParams, witness bool) (*envir
 		if genParams.slotNum == nil {
 			return nil, errors.New("no slot number set post-amsterdam")
 		}
-		header.SlotNumber = genParams.slotNum
+		// SlotNumber disabled for ePBS testing (BAL field not supported by CL)
+		// header.SlotNumber = genParams.slotNum
 	}
 	// Could potentially happen if starting to mine in an odd state.
 	// Note genParams.coinbase can be different with header.Coinbase
@@ -313,15 +309,13 @@ func (miner *Miner) makeEnv(parent *types.Header, header *types.Header, coinbase
 		}
 		sdb.StartPrefetcher("miner", bundle, nil)
 	}
+	// BAL disabled: skip block access list tracing for ePBS testing
 	var alTracer *core.BlockAccessListTracer
 	var hooks *tracing.Hooks
 	var hookedState vm.StateDB = sdb
 	var vmConfig vm.Config
-	if miner.chainConfig.IsAmsterdam(header.Number, header.Time) {
-		alTracer, hooks = core.NewBlockAccessListTracer()
-		hookedState = state.NewHookedState(sdb, hooks)
-		vmConfig.Tracer = hooks
-	}
+	_ = alTracer
+	_ = hooks
 	// Note the passed coinbase may be different with header.Coinbase.
 	return &environment{
 		signer:   types.MakeSigner(miner.chainConfig, header.Number, header.Time),
